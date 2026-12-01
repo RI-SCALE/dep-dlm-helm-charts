@@ -1,0 +1,7 @@
+policyBundle:
+  enabled: true
+  version: v0.2.1
+policyData:
+  documents:
+    dep.odrl: { policies: [] }
+    vo.policy: { admin_accounts: [root] }

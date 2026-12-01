@@ -1,0 +1,13 @@
+{{- if and .Values.policyBundle.enabled (not .Values.policyData.existingConfigMap) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "opa.fullname" . }}-policy-data
+  labels:
+    {{- include "opa.labels" . | nindent 4 }}
+data:
+  {{- range $path, $doc := .Values.policyData.documents }}
+  {{ $path }}.json: |-
+    {{- toPrettyJson $doc | nindent 4 }}
+  {{- end }}
+{{- end }}

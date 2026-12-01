@@ -1,3 +1,4 @@
+{{- $bundle := .Values.policyBundle.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,7 +14,46 @@ spec:
     metadata:
       labels:
         {{- include "opa.labels" . | nindent 8 }}
+      {{- if or .Values.podAnnotations $bundle }}
+      annotations:
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- if $bundle }}
+        checksum/policy: {{ include "opa.policyChecksum" . }}
+        {{- end }}
+      {{- end }}
     spec:
+      {{- if $bundle }}
+      initContainers:
+        - name: pull-bundle
+          image: "{{ .Values.policyBundle.oras.image.repository }}:{{ .Values.policyBundle.oras.image.tag }}"
+          args: [pull, {{ include "opa.bundleRef" . | quote }}, --output, /pull]
+          env:
+            - { name: HOME, value: /tmp }
+          volumeMounts:
+            - { name: bundle-pull, mountPath: /pull }
+        - name: assemble-bundle
+          image: "{{ .Values.policyBundle.unpack.image.repository }}:{{ .Values.policyBundle.unpack.image.tag }}"
+          command: [sh, -ec]
+          args:
+            - |
+              f=$(find /pull -name '*.tar.gz' | head -n 1)
+              [ -n "$f" ] || { echo "no bundle tarball pulled"; exit 1; }
+              tar -xzf "$f" -C /bundle
+              [ -f /bundle/.manifest ] || { echo "bundle has no .manifest"; exit 1; }
+              for src in /data/*.json; do
+                [ -e "$src" ] || continue
+                rel=$(basename "$src" .json | tr . /)
+                mkdir -p "/bundle/$rel"
+                cp "$src" "/bundle/$rel/data.json"
+                echo "added $rel/data.json"
+              done
+          volumeMounts:
+            - { name: bundle-pull, mountPath: /pull, readOnly: true }
+            - { name: bundle,      mountPath: /bundle }
+            - { name: policy-data, mountPath: /data, readOnly: true }
+      {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -26,6 +66,10 @@ spec:
             - --server
             - --log-level=info
             - --addr=0.0.0.0:{{ .Values.service.port }}
+            {{- if $bundle }}
+            - --bundle
+            - /bundle
+            {{- end }}
             {{- with .Values.extraArgs }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -33,9 +77,14 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
-          {{- with .Values.volumeMounts }}
+          {{- if or .Values.volumeMounts $bundle }}
           volumeMounts:
+            {{- if $bundle }}
+            - { name: bundle, mountPath: /bundle, readOnly: true }
+            {{- end }}
+            {{- with .Values.volumeMounts }}
             {{- toYaml . | nindent 12 }}
+            {{- end }}
           {{- end }}
           livenessProbe:
             {{- toYaml .Values.livenessProbe | nindent 12 }}
@@ -43,7 +92,16 @@ spec:
             {{- toYaml .Values.readinessProbe | nindent 12 }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
-      {{- with .Values.volumes }}
+      {{- if or .Values.volumes $bundle }}
       volumes:
+        {{- if $bundle }}
+        - { name: bundle-pull, emptyDir: {} }
+        - { name: bundle,      emptyDir: {} }
+        - name: policy-data
+          configMap:
+            name: {{ .Values.policyData.existingConfigMap | default (printf "%s-policy-data" (include "opa.fullname" .)) }}
+        {{- end }}
+        {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}

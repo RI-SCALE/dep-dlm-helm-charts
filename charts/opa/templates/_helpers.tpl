@@ -49,3 +49,25 @@ Selector labels
 app.kubernetes.io/name: {{ include "opa.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
+
+{{/*
+Policy bundle reference: by digest when set, else by tag.
+*/}}
+{{- define "opa.bundleRef" -}}
+{{- $b := .Values.policyBundle }}
+{{- if $b.digest }}
+{{- printf "%s@%s" $b.ref $b.digest }}
+{{- else if $b.version }}
+{{- printf "%s:%s" $b.ref $b.version }}
+{{- else }}
+{{- fail "policyBundle.enabled needs policyBundle.digest or policyBundle.version" }}
+{{- end }}
+{{- end }}
+
+{{/*
+Rolls the pods when the bundle or the inline data changes. An existing
+ConfigMap isn't seen here: set podAnnotations from the parent chart instead.
+*/}}
+{{- define "opa.policyChecksum" -}}
+{{- dict "bundle" .Values.policyBundle "data" .Values.policyData | toJson | sha256sum }}
+{{- end }}

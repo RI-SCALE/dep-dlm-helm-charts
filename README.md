@@ -13,7 +13,7 @@ Developed within RI-SCALE WP2 (DEP data lifecycle management).
 | Chart | Deploys | Image |
 |---|---|---|
 | `fts` | FTS3 server, optional MySQL (`ftsdb`) | [dep-dlm-containers](https://github.com/RI-SCALE/dep-dlm-containers) `fts` |
-| `opa` | Open Policy Agent for Rucio's permission checks | `openpolicyagent/opa` |
+| `opa` | Open Policy Agent for Rucio's permission checks; optionally loads a released policy bundle with per-environment data (`policyBundle`, `policyData`) | `openpolicyagent/opa` |
 | `observability` | SQL exporters for FTS and Rucio, alert and SLO rules (`PrometheusRule`), Grafana dashboard | `burningalchemist/sql_exporter` |
 
 Published as `oci://ghcr.io/ri-scale/charts/dep-dlm/<chart>`.

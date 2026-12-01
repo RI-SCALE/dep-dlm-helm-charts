@@ -19,6 +19,8 @@ readinessProbe:
 
 resources: {}
 
+podAnnotations: {}
+
 volumes: []
 volumeMounts: []
 
@@ -26,3 +28,25 @@ volumeMounts: []
 # start-up. Set `args` instead to replace the defaults entirely.
 extraArgs: []
 args: []
+
+# Policy bundle (an OCI artifact, e.g. rucio-opa-policy-package's release),
+# pulled by init containers at pod start, completed with policyData and
+# loaded with `--bundle /bundle`. No polling: a new version rolls the pods.
+policyBundle:
+  enabled: false
+  ref: ghcr.io/ri-scale/rucio-opa-policy-package/authz
+  version: ""          # tag, e.g. v0.2.1
+  digest: ""           # sha256:…; pulled by digest when set (preferred)
+  oras:
+    image: { repository: ghcr.io/oras-project/oras, tag: v1.2.3 }
+  unpack:
+    image: { repository: busybox, tag: "1.37" }
+
+# Per-environment data documents added to the bundle. Keys are data paths with
+# dots (dep.odrl -> data.dep.odrl); they must lie under the bundle's roots.
+# Either inline documents or an existing ConfigMap with <path>.json keys.
+policyData:
+  documents: {}
+  #  dep.odrl:  { policies: [ … ] }
+  #  vo.policy: { admin_accounts: [root], reporter_clients: [ { iss: …, sub: … } ] }
+  existingConfigMap: ""
