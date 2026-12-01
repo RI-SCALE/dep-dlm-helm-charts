@@ -41,6 +41,7 @@ spec:
               f=$(find /pull -name '*.tar.gz' | head -n 1)
               [ -n "$f" ] || { echo "no bundle tarball pulled"; exit 1; }
               tar -xzf "$f" -C /bundle
+              chmod -R a+rX /bundle
               [ -f /bundle/.manifest ] || { echo "bundle has no .manifest"; exit 1; }
               for src in /data/*.json; do
                 [ -e "$src" ] || continue

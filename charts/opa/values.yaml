@@ -35,7 +35,7 @@ args: []
 policyBundle:
   enabled: false
   ref: ghcr.io/ri-scale/rucio-opa-policy-package/authz
-  version: ""          # tag, e.g. v0.2.1
+  version: ""          # tag, e.g. v0.2.2
   digest: ""           # sha256:…; pulled by digest when set (preferred)
   oras:
     image: { repository: ghcr.io/oras-project/oras, tag: v1.2.3 }
